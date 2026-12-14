@@ -79,3 +79,29 @@ func TestTplData_replaceHTMLTags(t1 *testing.T) {
 		})
 	}
 }
+
+func TestIsBlockedContent(t *testing.T) {
+	oldKeywords := BlockedKeywords
+	BlockedKeywords = []string{"直播回放", "Live"}
+	defer func() { BlockedKeywords = oldKeywords }()
+
+	tests := []struct {
+		name string
+		text string
+		want bool
+	}{
+		{"exact match", "直播回放", true},
+		{"contains", "某某活动直播回放合集", true},
+		{"case insensitive", "LIVE REPLAY", true},
+		{"not match", "普通文章", false},
+		{"empty text", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, IsBlockedContent(tt.text))
+		})
+	}
+
+	BlockedKeywords = nil
+	assert.False(t, IsBlockedContent("直播回放"))
+}

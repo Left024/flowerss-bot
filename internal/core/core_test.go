@@ -6,12 +6,38 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/mmcdole/gofeed"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/indes/flowerss-bot/internal/config"
 	"github.com/indes/flowerss-bot/internal/model"
 	"github.com/indes/flowerss-bot/internal/storage"
 	"github.com/indes/flowerss-bot/internal/storage/mock"
 )
+
+func TestCore_AddSourceContentsBlockedKeyword(t *testing.T) {
+	c, s := getTestCore(t)
+	defer s.Ctrl.Finish()
+	ctx := context.Background()
+
+	oldKeywords := config.BlockedKeywords
+	config.BlockedKeywords = []string{"直播回放"}
+	defer func() { config.BlockedKeywords = oldKeywords }()
+
+	source := &model.Source{Link: "http://example.com/feed"}
+	items := []*gofeed.Item{
+		{Title: "普通文章", GUID: "1", Description: "正文", Link: "http://example.com/1"},
+		{Title: "直播回放：某某活动", GUID: "2", Description: "正文", Link: "http://example.com/2"},
+		{Title: "普通文章二", GUID: "3", Description: "正文含直播回放字样", Link: "http://example.com/3"},
+	}
+
+	s.Content.EXPECT().AddContent(ctx, gomock.Any()).Return(nil).Times(1)
+
+	contents, err := c.AddSourceContents(ctx, source, items)
+	assert.NoError(t, err)
+	assert.Len(t, contents, 1)
+	assert.Equal(t, "普通文章", contents[0].Title)
+}
 
 type mockStorage struct {
 	User         *mock.MockUser

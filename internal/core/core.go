@@ -292,6 +292,10 @@ func (c *Core) AddSourceContents(
 	var wg sync.WaitGroup
 	var contents []*model.Content
 	for _, item := range items {
+		if isBlockedItem(item) {
+			log.Infof("content blocked by keyword, title: %s", item.Title)
+			continue
+		}
 		wg.Add(1)
 		previewURL := ""
 		if config.EnableTelegraph && len([]rune(item.Content)) > config.PreviewText {
@@ -316,6 +320,13 @@ func (c *Core) AddSourceContents(
 	}
 	wg.Wait()
 	return contents, nil
+}
+
+// isBlockedItem 判断 RSS 条目是否命中屏蔽关键词
+func isBlockedItem(item *gofeed.Item) bool {
+	return config.IsBlockedContent(item.Title) ||
+		config.IsBlockedContent(item.Description) ||
+		config.IsBlockedContent(item.Content)
 }
 
 // UnsubscribeAllSource 添加订阅

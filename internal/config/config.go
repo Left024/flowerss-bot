@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"text/template"
 
 	"github.com/go-sql-driver/mysql"
@@ -37,6 +38,9 @@ var (
 
 	// FetchInterval rss源之间抓取间隔（秒），0表示无间隔
 	FetchInterval int = 0
+
+	// BlockedKeywords 屏蔽关键词列表，内容标题/描述/正文包含任一关键词时跳过
+	BlockedKeywords []string
 
 	// ErrorThreshold rss源抓取错误阈值
 	ErrorThreshold uint = 100
@@ -118,4 +122,21 @@ func GetString(key string) string {
 
 func GetMysqlDSN() string {
 	return mysqlConfig.FormatDSN()
+}
+
+// IsBlockedContent 判断文本是否包含任一屏蔽关键词（不区分大小写）
+func IsBlockedContent(text string) bool {
+	if len(BlockedKeywords) == 0 || text == "" {
+		return false
+	}
+	lower := strings.ToLower(text)
+	for _, keyword := range BlockedKeywords {
+		if keyword == "" {
+			continue
+		}
+		if strings.Contains(lower, strings.ToLower(keyword)) {
+			return true
+		}
+	}
+	return false
 }

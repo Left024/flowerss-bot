@@ -118,6 +118,15 @@ func init() {
 		FetchInterval = viper.GetInt("fetch_interval")
 	}
 
+	if viper.IsSet("blocked_keywords") {
+		for _, keyword := range viper.GetStringSlice("blocked_keywords") {
+			keyword = strings.TrimSpace(keyword)
+			if keyword != "" {
+				BlockedKeywords = append(BlockedKeywords, keyword)
+			}
+		}
+	}
+
 	if viper.IsSet("mysql.host") {
 		EnableMysql = true
 		mysqlConfig = mysql.NewConfig()
